@@ -1,0 +1,11 @@
+store_id,city,region,store_type,size_sqm,employees
+JHB-001,JHB,Gauteng,Mall,1092,55
+JHB-002,JHB,Gauteng,Strip Center,2269,69
+JHB-003,JHB,Gauteng,Strip Center,2689,35
+JHB-004,JHB,Gauteng,Mall,1906,30
+CPT-005,CPT,Western Cape,Mall,1174,42
+CPT-006,CPT,Western Cape,Mall,1624,68
+CPT-007,CPT,Western Cape,Standalone,1513,16
+DBN-008,DBN,KwaZulu-Natal,Strip Center,2174,52
+DBN-009,DBN,KwaZulu-Natal,Mall,2844,47
+DBN-010,DBN,KwaZulu-Natal,Strip Center,2178,56

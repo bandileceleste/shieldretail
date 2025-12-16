@@ -1,0 +1,76 @@
+# ShieldRetail API - Production Dockerfile
+# Multi-stage build for optimized image size
+
+# Build stage
+FROM python:3.10-slim as builder
+
+WORKDIR /build
+
+# Install build dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    g++ \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements
+COPY requirements.txt .
+
+# Install Python dependencies
+RUN pip install --no-cache-dir --user -r requirements.txt
+
+# Runtime stage
+FROM python:3.10-slim
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    APP_HOME=/app \
+    PORT=8000
+
+# Create non-root user for security
+RUN groupadd -r shieldretail && \
+    useradd -r -g shieldretail -d $APP_HOME -s /sbin/nologin shieldretail
+
+WORKDIR $APP_HOME
+
+# Install runtime dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy Python dependencies from builder
+COPY --from=builder /root/.local /root/.local
+
+# Add Python packages to PATH
+ENV PATH=/root/.local/bin:$PATH
+
+# Copy application files
+COPY --chown=shieldretail:shieldretail main.py .
+COPY --chown=shieldretail:shieldretail generate_data.py .
+
+# Create data directory
+RUN mkdir -p $APP_HOME/data && \
+    chown -R shieldretail:shieldretail $APP_HOME
+
+# Switch to non-root user
+USER shieldretail
+
+# Expose port
+EXPOSE $PORT
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:${PORT}/health || exit 1
+
+# Start application
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4"]
+
+# Labels
+LABEL maintainer="ShieldRetail <support@shieldretail.co.za>" \
+      version="1.0.0" \
+      description="ShieldRetail Shrinkage Intelligence API" \
+      org.opencontainers.image.source="https://github.com/shieldretail/api"
+
+# Build instructions:
+# docker build -t shieldretail:latest .
+# docker run -d -p 8000:8000 --name shieldretail-api shieldretail:latest
