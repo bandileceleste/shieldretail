@@ -1,8 +1,3 @@
-"""
-ShieldRetail Enhanced Backend - FIXED VERSION
-Handles CORS properly and works with React frontend
-"""
-
 from fastapi import FastAPI, File, UploadFile, HTTPException, Depends, status, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
@@ -128,7 +123,7 @@ def calculate_features(df: pd.DataFrame) -> pd.DataFrame:
     # Handle missing values
     features = features.fillna(0)
     
-    logger.info(f"   ✓ Created {len(features)} store-SKU features")
+    logger.info(f"Created {len(features)} store-SKU features")
     
     return features
 
@@ -219,17 +214,17 @@ async def upload_data(
         job_id = str(uuid.uuid4())
         
         logger.info("="*60)
-        logger.info(f"📁 NEW UPLOAD: {file.filename}")
-        logger.info(f"   User: {username}")
-        logger.info(f"   Job ID: {job_id}")
+        logger.info(f"NEW UPLOAD: {file.filename}")
+        logger.info(f"User: {username}")
+        logger.info(f"Job ID: {job_id}")
         
         # Read CSV
         contents = await file.read()
         df = pd.read_csv(io.StringIO(contents.decode('utf-8')))
         
-        logger.info(f"📊 DATA LOADED:")
-        logger.info(f"   Rows: {len(df)}")
-        logger.info(f"   Columns: {list(df.columns)}")
+        logger.info(f"DATA LOADED:")
+        logger.info(f"Rows: {len(df)}")
+        logger.info(f"Columns: {list(df.columns)}")
         
         # Validate required columns
         required_cols = ['store_id', 'sku', 'quantity', 'amount']
@@ -246,10 +241,10 @@ async def upload_data(
         unique_skus = df['sku'].nunique()
         total_amount = df['amount'].sum()
         
-        logger.info(f"📈 STATISTICS:")
-        logger.info(f"   Stores: {unique_stores}")
-        logger.info(f"   SKUs: {unique_skus}")
-        logger.info(f"   Total Value: R{total_amount:,.2f}")
+        logger.info(f"STATISTICS:")
+        logger.info(f"Stores: {unique_stores}")
+        logger.info(f"SKUs: {unique_skus}")
+        logger.info(f"Total Value: R{total_amount:,.2f}")
         
         # Store job
         jobs_db[job_id] = {
@@ -268,7 +263,7 @@ async def upload_data(
             "total_value": f"R{total_amount:,.2f}"
         }
         
-        logger.info(f"✅ UPLOAD COMPLETE - Ready for prediction")
+        logger.info(f"UPLOAD COMPLETE - Ready for prediction")
         logger.info("="*60)
         
         return UploadResponse(
@@ -279,7 +274,7 @@ async def upload_data(
         )
         
     except Exception as e:
-        logger.error(f"❌ Upload error: {str(e)}")
+        logger.error(f"Upload error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/predict/{job_id}")
@@ -314,12 +309,12 @@ async def predict(
         job["progress"] = 0.5
         
         # Train Model
-        logger.info("\n🧠 PHASE 2: Training ML Model")
+        logger.info("\nPHASE 2: Training ML Model")
         model, scaler, features_with_scores, feature_cols = train_anomaly_model(features)
         job["progress"] = 0.8
         
         # Generate Predictions
-        logger.info("\n📊 PHASE 3: Generating Predictions")
+        logger.info("\nPHASE 3: Generating Predictions")
         stores_list = []
         
         for store_id in features_with_scores['store_id'].unique():
@@ -378,7 +373,7 @@ async def predict(
             
             # Email alert
             if email_recipients and store_risk_score >= threshold:
-                logger.info(f"📧 Alert: {store_id} exceeds threshold ({store_risk_score:.2f})")
+                logger.info(f"Alert: {store_id} exceeds threshold ({store_risk_score:.2f})")
         
         stores_list.sort(key=lambda x: x.risk_score, reverse=True)
         
@@ -406,15 +401,15 @@ async def predict(
         job["status"] = "completed"
         job["progress"] = 1.0
         
-        logger.info("\n✅ PREDICTION COMPLETE")
-        logger.info(f"   High Risk: {summary['high_risk']} stores")
-        logger.info(f"   Est. Loss: R{summary['total_estimated_loss']:,.2f}")
+        logger.info("\nPREDICTION COMPLETE")
+        logger.info(f"High Risk: {summary['high_risk']} stores")
+        logger.info(f"Est. Loss: R{summary['total_estimated_loss']:,.2f}")
         logger.info("="*60)
         
         return result
         
     except Exception as e:
-        logger.error(f"❌ Prediction error: {str(e)}")
+        logger.error(f"Prediction error: {str(e)}")
         job["status"] = "failed"
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -447,7 +442,7 @@ async def get_historical(job_id: str, username: str = Depends(verify_credentials
 
 if __name__ == "__main__":
     import uvicorn
-    logger.info("🚀 Starting ShieldRetail API...")
-    logger.info("   Frontend: http://localhost:3000")
-    logger.info("   API Docs: http://localhost:8000/docs")
+    logger.info("Starting ShieldRetail API...")
+    logger.info("Frontend: http://localhost:3000")
+    logger.info("API Docs: http://localhost:8000/docs")
     uvicorn.run(app, host="0.0.0.0", port=8000)
